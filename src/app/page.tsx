@@ -1,51 +1,87 @@
-// app/page.tsx
+// app/objects/page.tsx
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { io, Socket } from "socket.io-client";
-import { API_BASE_URL } from "@/lib/api";
+import {
+  API_BASE_URL,
+  ObjectItem,
+  fetchObjects,
+  deleteObject,
+} from "@/lib/api";
+import { ObjectForm } from "@/components/object-form";
+import { ObjectCard } from "@/components/object-card";
+import { LoadingSpinner } from "@/components/loading-spinner";
+import { Package, Plus, RefreshCw } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Separator } from "@/components/ui/separator";
+import {
+  Dialog,
+  DialogTrigger,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import { Card } from "@/components/ui/card";
 
-type ObjectItem = {
-  _id: string;
-  title: string;
-  description: string;
-  imageUrl?: string;
-  createdAt: string;
-};
+let socket: Socket | null = null;
 
-let socket!: Socket;
-
-export default function HomePage() {
+export default function ObjectsPage() {
   const [objects, setObjects] = useState<ObjectItem[]>([]);
-  const [title, setTitle] = useState("");
-  const [description, setDescription] = useState("");
-  const [imageFile, setImageFile] = useState<File | null>(null);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [wsConnected, setWsConnected] = useState(false);
+  const [openCreate, setOpenCreate] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
 
-  // Fetch initial list
-  useEffect(() => {
-    const fetchObjects = async () => {
-      const res = await fetch(`${API_BASE_URL}/objects`, {
-        cache: "no-store",
-      });
-      const data = await res.json();
-      setObjects(data);
+  // Stats dérivées
+  const stats = useMemo(() => {
+    const total = objects.length;
+    const withImage = objects.filter((o) => !!o.imageUrl).length;
+    const last =
+      objects.length > 0
+        ? new Date(objects[0].createdAt).toLocaleString()
+        : "—";
+    return {
+      total,
+      withImage,
+      last,
     };
-    fetchObjects();
+  }, [objects]);
+
+  // Fetch initial
+  const loadObjects = async () => {
+    try {
+      if (!refreshing) setLoading(true);
+      const data = await fetchObjects();
+      setObjects(data);
+    } catch (err) {
+      console.error("Failed to fetch objects", err);
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
+  };
+
+  useEffect(() => {
+    loadObjects();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Socket.IO connection
+  // Socket.IO
   useEffect(() => {
     socket = io(API_BASE_URL, {
-      transports: ["websocket"], // optionnel mais souvent utile en dev
+      transports: ["websocket", "polling"],
     });
 
     socket.on("connect", () => {
-      console.log("Connected to WS", socket.id);
+      console.log("✅ WebSocket connected", socket.id);
+      setWsConnected(true);
+    });
+
+    socket.on("disconnect", () => {
+      console.log("❌ WebSocket disconnected");
+      setWsConnected(false);
     });
 
     socket.on("objectCreated", (obj: ObjectItem) => {
@@ -53,116 +89,153 @@ export default function HomePage() {
     });
 
     return () => {
-      socket.disconnect();
+      socket?.disconnect();
     };
   }, []);
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!title || !description || !imageFile) return;
-    setLoading(true);
-
-    const formData = new FormData();
-    formData.append("title", title);
-    formData.append("description", description);
-    formData.append("image", imageFile);
-
+  const handleDelete = async (id: string) => {
     try {
-      const res = await fetch(`${API_BASE_URL}/objects`, {
-        method: "POST",
-        body: formData,
-      });
-
-      if (!res.ok) {
-        console.error("Failed to create object");
-        return;
-      }
-
-      // On laisse Socket.IO mettre à jour la liste
-      setTitle("");
-      setDescription("");
-      setImageFile(null);
-      const input = document.getElementById(
-        "image-input",
-      ) as HTMLInputElement | null;
-      if (input) input.value = "";
-    } finally {
-      setLoading(false);
+      await deleteObject(id);
+      setObjects((prev) => prev.filter((o) => o._id !== id));
+    } catch (err) {
+      console.error("Failed to delete", err);
     }
   };
 
-  const handleDelete = async (id: string) => {
-    await fetch(`${API_BASE_URL}/objects/${id}`, {
-      method: "DELETE",
-    });
-    setObjects((prev) => prev.filter((o) => o._id !== id));
+  const handleRefresh = async () => {
+    setRefreshing(true);
+    await loadObjects();
   };
 
   return (
-    <main className="min-h-screen p-4 max-w-5xl mx-auto space-y-6">
-      <h1 className="text-3xl font-bold">Objects</h1>
-
-      {/* Formulaire de création */}
-      <Card className="p-4 space-y-4 bg-white">
-        <h2 className="text-xl font-semibold">Create Object</h2>
-        <form onSubmit={handleSubmit} className="space-y-3">
-          <Input
-            placeholder="Title"
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-          />
-          <Textarea
-            placeholder="Description"
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-          />
-          <Input
-            id="image-input"
-            type="file"
-            accept="image/*"
-            onChange={(e) => {
-              const file = e.target.files?.[0] || null;
-              setImageFile(file);
-            }}
-          />
-          <Button type="submit" disabled={loading}>
-            {loading ? "Creating..." : "Create"}
-          </Button>
-        </form>
-      </Card>
-
-      {/* Liste des objects */}
-      <div className="grid gap-4 md:grid-cols-2">
-        {objects.map((obj) => (
-          <Card key={obj._id} className="p-4 space-y-2 bg-white">
-            {obj.imageUrl && (
-              <img
-                src={obj.imageUrl}
-                alt={obj.title}
-                className="w-full h-40 object-cover rounded"
-              />
-            )}
-            <h2 className="font-semibold">{obj.title}</h2>
-            <p className="text-sm text-slate-700">{obj.description}</p>
-            <p className="text-xs text-slate-400">
-              {new Date(obj.createdAt).toLocaleString()}
-            </p>
-            <div className="flex gap-2 mt-2">
-              <Button
-                variant="outline"
-                onClick={() => (window.location.href = `/objects/${obj._id}`)}
-              >
-                View
-              </Button>
-              <Button
-                variant="destructive"
-                onClick={() => handleDelete(obj._id)}
-              >
-                Delete
-              </Button>
+    <main className="min-h-screen bg-slate-50">
+      {/* Header */}
+      <header className="bg-gradient-to-r from-blue-600 to-indigo-700 text-white shadow-lg">
+        <div className="max-w-7xl mx-auto px-4 py-6 flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <Package className="w-8 h-8" />
+            <div>
+              <h1 className="text-3xl font-bold">Heyama Objects</h1>
+              <p className="text-sm text-white/80">
+                Web dashboard — gestion en temps réel des Objects
+              </p>
             </div>
-          </Card>
-        ))}
+          </div>
+
+          <div className="flex items-center gap-3">
+            {/* Statut temps réel */}
+            <Badge
+              variant={wsConnected ? "default" : "destructive"}
+              className="flex items-center gap-1"
+            >
+              <span
+                className={`w-2 h-2 rounded-full ${
+                  wsConnected ? "bg-green-400" : "bg-red-400"
+                }`}
+              />
+              {wsConnected ? "Temps réel actif" : "WS déconnecté"}
+            </Badge>
+
+            {/* Bouton Refresh */}
+            <Button
+              variant="outline"
+              size="icon"
+              onClick={handleRefresh}
+              disabled={refreshing}
+              className="border-white/40 text-white hover:bg-white/10"
+            >
+              <RefreshCw
+                className={`w-4 h-4 ${
+                  refreshing ? "animate-spin" : ""
+                }`}
+              />
+            </Button>
+
+            {/* Bouton ouvrir modal */}
+            <Dialog open={openCreate} onOpenChange={setOpenCreate}>
+              <DialogTrigger asChild>
+                <Button
+                  variant="secondary"
+                  size="lg"
+                  className="font-semibold"
+                >
+                  <Plus className="w-4 h-4 mr-1" />
+                  Nouvel Object
+                </Button>
+              </DialogTrigger>
+              <DialogContent className="max-w-2xl">
+                <DialogHeader>
+                  <DialogTitle></DialogTitle>
+                  
+                </DialogHeader>
+                <ObjectForm onSuccess={() => setOpenCreate(false)} />
+              </DialogContent>
+            </Dialog>
+          </div>
+        </div>
+      </header>
+
+      <div className="max-w-7xl mx-auto px-4 py-8 space-y-8">
+        {/* Stats */}
+        <section className="grid gap-4 md:grid-cols-3">
+          <div className="bg-white rounded-xl shadow-sm p-4 border border-slate-100">
+            <p className="text-sm text-slate-500">Total Objects</p>
+            <p className="text-3xl font-bold mt-1">{stats.total}</p>
+            <p className="text-xs text-slate-400 mt-1">
+              Inclut toutes les entrées stockées dans MongoDB.
+            </p>
+          </div>
+          <div className="bg-white rounded-xl shadow-sm p-4 border border-slate-100">
+            <p className="text-sm text-slate-500">Avec image</p>
+            <p className="text-3xl font-bold mt-1">{stats.withImage}</p>
+            <p className="text-xs text-slate-400 mt-1">
+              Objets disposant d’une image B2 valide.
+            </p>
+          </div>
+          <div className="bg-white rounded-xl shadow-sm p-4 border border-slate-100">
+            <p className="text-sm text-slate-500">Dernière création</p>
+            <p className="text-lg font-semibold mt-1">{stats.last}</p>
+            <p className="text-xs text-slate-400 mt-1">
+              Se base sur le champ <code>createdAt</code>.
+            </p>
+          </div>
+        </section>
+
+        <Separator />
+
+        {/* Liste */}
+        <section>
+          <div className="flex items-center justify-between mb-4">
+            <h2 className="text-2xl font-bold">
+              Liste des Objects ({objects.length})
+            </h2>
+            {!loading && (
+              <span className="text-xs text-slate-500">
+                Auto‑mise à jour via Socket.IO
+              </span>
+            )}
+          </div>
+
+          {loading ? (
+            <LoadingSpinner className="py-12" />
+          ) : objects.length === 0 ? (
+            <div className="text-center py-12 text-slate-500">
+              Aucun object pour le moment. Cliquez sur{" "}
+              <span className="font-semibold">“Nouvel Object”</span> pour
+              commencer.
+            </div>
+          ) : (
+            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+              {objects.map((obj) => (
+                <ObjectCard
+                  key={obj._id}
+                  object={obj}
+                  onDelete={handleDelete}
+                />
+              ))}
+            </div>
+          )}
+        </section>
       </div>
     </main>
   );

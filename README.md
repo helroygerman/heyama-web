@@ -1,36 +1,176 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Heyama Objects 🗃️
 
-## Getting Started
+A modern, real-time object management dashboard built with Next.js. Create, view, and manage objects with images in a beautifully designed interface with live updates.
 
-First, run the development server:
+![Next.js](https://img.shields.io/badge/Next.js-16-black?logo=next.js)
+![React](https://img.shields.io/badge/React-19-blue?logo=react)
+![TypeScript](https://img.shields.io/badge/TypeScript-5-blue?logo=typescript)
+![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4-38B2AC?logo=tailwind-css)
+![Socket.IO](https://img.shields.io/badge/Socket.IO-4.8.1-black)
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+## ✨ Features
+
+- **📦 Real-time Object Management**: Create, read, and delete objects with instant synchronization across all clients
+- **🖼️ Image Upload & Preview**: Upload images with live preview and automatic storage
+- **⚡ Live Updates**: Socket.IO integration for real-time updates without page refresh
+- **🗑️ Safe Deletion**: Confirmation modal prevents accidental deletions
+- **📱 Responsive Design**: Modern UI that works seamlessly on desktop and mobile
+- **🎨 Beautiful UI**: Clean design using Radix UI primitives and Tailwind CSS
+- **🔒 TypeScript**: Full type safety throughout the application
+- **⚡ Fast Development**: Hot reload and optimized build with Next.js
+
+## 🚀 Quick Start
+
+### Prerequisites
+
+- Node.js 18+ and npm
+- A backend API server (MongoDB + Socket.IO backend)
+
+### Installation
+
+1. **Clone the repository**
+   ```bash
+   git clone https://github.com/your-username/heyama-web.git
+   cd heyama-web
+   ```
+
+2. **Install dependencies**
+   ```bash
+   npm install
+   ```
+
+3. **Set up environment variables**
+
+   Create a `.env.local` file:
+   ```env
+   NEXT_PUBLIC_API_BASE_URL=http://localhost:3000
+   ```
+
+4. **Run the development server**
+   ```bash
+   npm run dev
+   ```
+
+5. **Open your browser**
+
+   Visit [http://localhost:3000](http://localhost:3000) to see the application.
+
+## 📁 Project Structure
+
+```
+heyama-web/
+├── src/
+│   ├── app/
+│   │   ├── page.tsx             # Main dashboard page
+│   │   ├── objects/[id]/page.tsx # Object detail view
+│   │   ├── globals.css          # Global styles
+│   │   └── layout.tsx           # Root layout
+│   ├── components/
+│   │   ├── ui/                  # Reusable UI components
+│   │   ├── object-card.tsx      # Object display card
+│   │   ├── object-form.tsx      # Object creation form
+│   │   └── loading-spinner.tsx  # Loading indicator
+│   └── lib/
+│       ├── api.ts               # API functions and types
+│       └── utils.ts             # Utility functions
+├── documentation.md             # Full technical documentation
+├── package.json
+├── tailwind.config.js
+├── tsconfig.json
+└── next.config.js
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## 🛠️ Tech Stack
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+- **Framework**: [Next.js 16](https://nextjs.org/) with App Router
+- **Language**: [TypeScript 5](https://www.typescriptlang.org/)
+- **Styling**: [Tailwind CSS](https://tailwindcss.com/)
+- **UI Components**: [Radix UI](https://www.radix-ui.com/) + [shadcn/ui](https://ui.shadcn.com/)
+- **Icons**: [Lucide React](https://lucide.dev/)
+- **Real-time**: [Socket.IO Client](https://socket.io/)
+- **State Management**: React hooks
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## 📖 Usage
 
-## Learn More
+### Creating Objects
+1. Click the "Nouvel Object" button
+2. Fill in the title, description, and upload an image
+3. Preview your image before submitting
+4. Watch it appear instantly in the list
 
-To learn more about Next.js, take a look at the following resources:
+### Viewing Objects
+- Click the eye icon on any object card to view full details
+- Image, title, description, and creation date are displayed
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+### Deleting Objects
+- Click the trash icon to open the confirmation modal
+- Confirm deletion to permanently remove the object
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## 🔧 Development
 
-## Deploy on Vercel
+### Available Scripts
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+- `npm run dev` - Start development server
+- `npm run build` - Build for production
+- `npm run start` - Start production server
+- `npm run lint` - Run ESLint
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+### Code Style
+
+This project uses:
+- TypeScript for type safety
+- Tailwind CSS for styling with custom classes
+- ESLint for code linting
+- Prettier equivalent through editor configuration
+
+### API Integration
+
+The app expects a backend API with the following endpoints:
+- `GET /objects` - Fetch all objects
+- `GET /objects/:id` - Fetch single object
+- `POST /objects` - Create new object (FormData with title, description, image)
+- `DELETE /objects/:id` - Delete object
+
+## 🚀 Deployment
+
+### Vercel (Recommended)
+
+Deploy instantly with Vercel:
+
+1. Push your code to GitHub
+2. Connect your repo to [Vercel](https://vercel.com)
+3. Add environment variables
+4. Deploy!
+
+### Other Platforms
+
+Works with any hosting supporting Next.js:
+- Netlify
+- Railway
+- AWS Amplify
+- Self-hosted with Docker
+
+## 🤝 Contributing
+
+Contributions are welcome! Please feel free to submit a Pull Request.
+
+1. Fork the project
+2. Create your feature branch (`git checkout -b feature/AmazingFeature`)
+3. Commit your changes (`git commit -m 'Add some AmazingFeature'`)
+4. Push to the branch (`git push origin feature/AmazingFeature`)
+5. Open a Pull Request
+
+## 📚 Documentation
+
+For detailed technical documentation, see [documentation.md](./documentation.md).
+
+## 📄 License
+
+This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+
+## 🙏 Acknowledgments
+
+- [shadcn/ui](https://ui.shadcn.com/) for beautiful UI components
+- [Radix UI](https://www.radix-ui.com/) for accessible primitives
+- [Lucide](https://lucide.dev/) for consistent iconography
+- [Tailwind CSS](https://tailwindcss.com/) for rapid styling

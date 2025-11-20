@@ -7,6 +7,16 @@ import { ObjectItem } from "@/lib/api";
 import { formatDate } from "@/lib/utils";
 import { Eye, Trash2, Calendar } from "lucide-react";
 import { useRouter } from "next/navigation";
+import { useState } from "react";
+import {
+  Dialog,
+  DialogTrigger,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+} from "@/components/ui/dialog";
 
 export function ObjectCard({
   object,
@@ -16,6 +26,7 @@ export function ObjectCard({
   onDelete: (id: string) => void;
 }) {
   const router = useRouter();
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
 
   return (
     <Card className="group overflow-hidden bg-white shadow-md hover:shadow-xl transition-all duration-300 animate-fade-in">
@@ -59,11 +70,41 @@ export function ObjectCard({
           <Button
             variant="destructive"
             size="sm"
-            onClick={() => onDelete(object._id)}
+            onClick={() => setShowDeleteConfirm(true)}
           >
             <Trash2 className="w-4 h-4" />
           </Button>
         </div>
+
+        {/* Delete Confirmation Modal */}
+        <Dialog open={showDeleteConfirm} onOpenChange={setShowDeleteConfirm}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Confirmer la suppression</DialogTitle>
+              <DialogDescription>
+                Êtes-vous sûr de vouloir supprimer l’objet "{object.title}" ?
+                Cette action est irréversible.
+              </DialogDescription>
+            </DialogHeader>
+            <DialogFooter>
+              <Button
+                variant="outline"
+                onClick={() => setShowDeleteConfirm(false)}
+              >
+                Annuler
+              </Button>
+              <Button
+                variant="destructive"
+                onClick={() => {
+                  onDelete(object._id);
+                  setShowDeleteConfirm(false);
+                }}
+              >
+                Supprimer
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       </div>
     </Card>
   );
